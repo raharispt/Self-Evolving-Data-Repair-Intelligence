@@ -1,0 +1,1154 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Machine Learning Evaluation</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #1f2937;
+            line-height: 1.6;
+        }
+
+        header {
+            background: #142b4a;
+            color: white;
+            padding: 24px 5%;
+        }
+
+        header h1 { margin: 0 0 6px; }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        nav a { color: white; text-decoration: none; }
+
+        main {
+            max-width: 1200px;
+            margin: 28px auto;
+            padding: 0 18px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 14px #172b4d12;
+        }
+
+        h2 { margin-top: 0; color: #17365d; }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin: 12px 0 6px;
+        }
+
+        input, select {
+            width: 100%;
+            max-width: 480px;
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: white;
+        }
+
+        button {
+            margin-top: 14px;
+            padding: 11px 17px;
+            border: 0;
+            border-radius: 6px;
+            background: #1769aa;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover { background: #104f83; }
+        .secondary { background: #287547; }
+        .independent-button { background: #7045a5; }
+
+        .error {
+            background: #fff0f0;
+            border: 1px solid #efb4b4;
+            color: #8c2020;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+        }
+
+        .notice {
+            background: #eef6ff;
+            border-left: 4px solid #1769aa;
+            padding: 12px 15px;
+            margin-top: 14px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .stat {
+            background: #eef4fb;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .stat strong {
+            display: block;
+            font-size: 24px;
+            color: #17365d;
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 720px;
+        }
+
+        th, td {
+            padding: 11px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+
+        th { background: #edf2f7; }
+
+        .success, .improved {
+            color: #167343;
+            font-weight: bold;
+        }
+
+        .failure, .declined {
+            color: #b42318;
+            font-weight: bold;
+        }
+
+        .unchanged {
+            color: #64748b;
+            font-weight: bold;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 380px;
+            margin-top: 20px;
+        }
+
+        .chart-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        #chartMessage, #independentChartMessage {
+            color: #64748b;
+            margin-top: 12px;
+        }
+
+        .download-button {
+            display: inline-block;
+            margin-top: 16px;
+            margin-right: 10px;
+            padding: 12px 20px;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        .pdf-button {
+            background: #1769aa;
+        }
+
+        .pdf-button:hover {
+            background: #104f83;
+        }
+
+        .csv-button {
+            background: #287547;
+        }
+
+        .csv-button:hover {
+            background: #1d5c37;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+
+        @media (max-width: 600px) {
+            header { padding: 20px; }
+            .card { padding: 15px; }
+            .chart-container { height: 320px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Machine Learning Evaluation</h1>
+    <p>Measure model performance before and after data repair.</p>
+
+    <nav>
+        <a href="{% url 'analyzer:home' %}">Home</a>
+        <a href="{% url 'analyzer:upload_dataset' %}">Dataset Analysis</a>
+        <a href="{% url 'analyzer:damage_simulation' %}">Damage Simulation</a>
+        <a href="{% url 'analyzer:repair_page' %}">Repair Dataset</a>
+        <a href="{% url 'analyzer:repair_comparison' %}">Repair Comparison</a>
+        <a href="{% url 'analyzer:intelligent_recommendation' %}">Intelligent Recommendation</a>
+    </nav>
+</header>
+
+<main>
+
+    {% if error %}
+    <div class="error">
+        <strong>Error:</strong> {{ error }}
+    </div>
+    {% endif %}
+
+    <!-- STEP 1: UPLOAD -->
+
+    <section class="card">
+        <h2>Step 1: Upload dataset</h2>
+        <p>Upload a CSV or Excel file. You can then select the target column.</p>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="upload">
+
+            <label for="dataset_file">Dataset file</label>
+            <input type="file"
+                   id="dataset_file"
+                   name="dataset_file"
+                   accept=".csv,.xlsx,.xls"
+                   required>
+
+            <button type="submit">Upload Dataset</button>
+        </form>
+    </section>
+
+    <!-- STEP 2: SELECT TARGET -->
+
+    {% if columns %}
+    <section class="card">
+        <h2>Step 2: Select target column</h2>
+
+        <p>Uploaded file: <strong>{{ filename }}</strong></p>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <label for="target_column">Target column to predict</label>
+
+            <select id="target_column" name="target_column" required>
+                <option value="">-- Select target column --</option>
+
+                {% for column in columns %}
+                <option value="{{ column }}"
+                    {% if target_column == column %}selected{% endif %}>
+                    {{ column }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" name="action" value="evaluate">
+                Evaluate Repair Strategies
+            </button>
+
+            <hr style="margin:24px 0; border:0; border-top:1px solid #e2e8f0;">
+
+            <h2>Repeated evaluation</h2>
+            <p>Compare the strategies across multiple randomized splits.</p>
+
+            <label for="repeats">Number of repetitions</label>
+
+            <select id="repeats" name="repeats">
+                <option value="3" {% if repeats == 3 %}selected{% endif %}>3 repetitions</option>
+                <option value="5" {% if repeats == 5 %}selected{% endif %}>5 repetitions</option>
+                <option value="10" {% if repeats == 10 %}selected{% endif %}>10 repetitions</option>
+                <option value="20" {% if repeats == 20 %}selected{% endif %}>20 repetitions</option>
+            </select>
+
+            <button type="submit" name="action" value="evaluate_repeated" class="secondary">
+                Run Repeated Evaluation
+            </button>
+
+            <hr style="margin:24px 0; border:0; border-top:1px solid #e2e8f0;">
+
+            <h2>Independent holdout evaluation</h2>
+
+            <p>
+                Evaluate all repair strategies using one fixed train/test split.
+                The test dataset remains separate from repair parameter learning.
+            </p>
+
+            <div class="notice">
+                The dataset will be divided into 80% training data and 20% test
+                data. Repair parameters are learned from training data only.
+            </div>
+
+            <button type="submit" name="action" value="evaluate_independent"
+                    class="independent-button">
+                Run Independent Holdout Evaluation
+            </button>
+        </form>
+    </section>
+    {% endif %}
+
+    <!-- SINGLE EVALUATION -->
+
+    {% if single_results %}
+    <section class="card">
+        <h2>Single evaluation results</h2>
+
+        <p>Target: <strong>{{ single_results.target_column }}</strong></p>
+        <p>Task: <strong>{{ single_results.task|title }}</strong></p>
+
+        <div class="stats">
+            <div class="stat">Successful runs
+                <strong>{{ single_results.successful_count }}</strong>
+            </div>
+            <div class="stat">Failed runs
+                <strong>{{ single_results.failed_count }}</strong>
+            </div>
+            <div class="stat">Training rows
+                <strong>{{ single_results.train_rows }}</strong>
+            </div>
+            <div class="stat">Test rows
+                <strong>{{ single_results.test_rows }}</strong>
+            </div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:18px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Strategy</th>
+                        <th>Status</th>
+                        <th>Accuracy</th>
+                        <th>Weighted F1</th>
+                        <th>R²</th>
+                        <th>MAE</th>
+                        <th>Error</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for result in single_results.results %}
+                    <tr>
+                        <td>{{ result.strategy_label }}</td>
+                        <td>
+                            {% if result.success %}
+                            <span class="success">Success</span>
+                            {% else %}
+                            <span class="failure">Failed</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ result.accuracy|default_if_none:"—" }}</td>
+                        <td>{{ result.f1_score|default_if_none:"—" }}</td>
+                        <td>{{ result.r2_score|default_if_none:"—" }}</td>
+                        <td>{{ result.mae|default_if_none:"—" }}</td>
+                        <td>{{ result.error }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- REPEATED EVALUATION -->
+
+    {% if repeated_results %}
+    <section class="card">
+        <h2>Repeated evaluation results</h2>
+
+        <p>
+            Target: <strong>{{ repeated_results.target_column }}</strong>
+            &nbsp; | &nbsp;
+            Task: <strong>{{ repeated_results.task|title }}</strong>
+            &nbsp; | &nbsp;
+            Repetitions: <strong>{{ repeated_results.repeats }}</strong>
+        </p>
+
+        <div class="stats">
+            <div class="stat">Successful runs
+                <strong>{{ repeated_results.successful_count }}</strong>
+            </div>
+            <div class="stat">Failed runs
+                <strong>{{ repeated_results.failed_count }}</strong>
+            </div>
+            <div class="stat">Strategies compared
+                <strong>{{ repeated_results.summary|length }}</strong>
+            </div>
+        </div>
+
+        <div class="notice">
+            Scores are averaged across successful runs. Standard deviation
+            describes variation between runs. Repeated random splits are not
+            independent test datasets.
+        </div>
+
+        <h3>Average model performance</h3>
+
+        <div class="table-wrap">
+            <table id="performanceTable">
+                <thead>
+                    <tr>
+                        <th>Strategy</th>
+                        <th>Successful</th>
+                        <th>Failed</th>
+                        <th>Mean Accuracy</th>
+                        <th>Accuracy Std.</th>
+                        <th>Mean Weighted F1</th>
+                        <th>F1 Std.</th>
+                        <th>Mean R²</th>
+                        <th>R² Std.</th>
+                        <th>Mean MAE</th>
+                        <th>MAE Std.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for result in repeated_results.summary %}
+                    <tr>
+                        <td>{{ result.strategy_label }}</td>
+                        <td>{{ result.successful_runs }}</td>
+                        <td>{{ result.failed_runs }}</td>
+                        <td>{{ result.accuracy_mean|default_if_none:"—" }}</td>
+                        <td>{{ result.accuracy_std|default_if_none:"—" }}</td>
+                        <td>{{ result.f1_mean|default_if_none:"—" }}</td>
+                        <td>{{ result.f1_std|default_if_none:"—" }}</td>
+                        <td>{{ result.r2_mean|default_if_none:"—" }}</td>
+                        <td>{{ result.r2_std|default_if_none:"—" }}</td>
+                        <td>{{ result.mae_mean|default_if_none:"—" }}</td>
+                        <td>{{ result.mae_std|default_if_none:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card" style="margin-top:24px;">
+            <h2>Repeated Model Performance Comparison</h2>
+            <p>Average accuracy and weighted F1 across repeated splits.</p>
+
+            <div class="chart-container">
+                <canvas id="performanceChart"></canvas>
+            </div>
+            <p id="chartMessage"></p>
+        </div>
+
+        <h3>Repair Improvement Analysis</h3>
+
+        <div class="notice">
+            <strong>Comparison metric:</strong>
+            {{ improvement_analysis.comparison_metric|default_if_none:"Not available" }}
+            <br>
+            <strong>Original dataset baseline:</strong>
+            {{ improvement_analysis.baseline_value|default_if_none:"Not available" }}
+            <p>{{ improvement_analysis.message }}</p>
+        </div>
+
+        {% if improvement_analysis.best_result %}
+        <div class="stat" style="margin:16px 0;">
+            <strong>Best Improving Strategy</strong>
+            <p>{{ improvement_analysis.best_result.strategy_label }}</p>
+            <p>
+                Improvement: {{ improvement_analysis.best_result.improvement_value }}
+                decimal score difference
+                ({{ improvement_analysis.best_result.improvement_points }}
+                percentage points).
+            </p>
+        </div>
+        {% endif %}
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Repair Strategy</th>
+                        <th>Baseline Score</th>
+                        <th>Strategy Score</th>
+                        <th>Score Difference</th>
+                        <th>Difference (Percentage Points)</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for result in improvement_analysis.strategies %}
+                    <tr>
+                        <td>{{ result.strategy_label }}</td>
+                        <td>{{ result.baseline_value|default_if_none:"—" }}</td>
+                        <td>
+                            {% if result.strategy == "original" %}
+                                {{ result.baseline_value|default_if_none:"—" }}
+                            {% elif result.comparison_metric == "Weighted F1-score" %}
+                                {{ result.f1_mean|default_if_none:"—" }}
+                            {% elif result.comparison_metric == "R² score" %}
+                                {{ result.r2_mean|default_if_none:"—" }}
+                            {% else %}
+                                {{ result.mae_mean|default_if_none:"—" }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if result.improvement_value != None %}
+                                {{ result.improvement_value|floatformat:4 }}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if result.improvement_points != None %}
+                                {{ result.improvement_points|floatformat:2 }}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if result.improvement_status == "Improved" %}
+                                <span class="improved">Improved</span>
+                            {% elif result.improvement_status == "Declined" %}
+                                <span class="declined">Declined</span>
+                            {% elif result.improvement_status == "Unchanged" %}
+                                <span class="unchanged">Unchanged</span>
+                            {% elif result.improvement_status == "Baseline" %}
+                                <strong>Baseline</strong>
+                            {% else %}
+                                {{ result.improvement_status }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p>
+            A positive difference means better performance for the selected
+            metric; a negative difference means worse performance. For MAE,
+            a reduction in error is treated as an improvement.
+        </p>
+
+        {% if repeated_results.best_result %}
+        <h3>Highest average result</h3>
+        <p>
+            <strong>{{ repeated_results.best_result.strategy_label }}</strong>
+            — {{ repeated_results.primary_metric }}:
+            {% if repeated_results.task == "classification" %}
+                {{ repeated_results.best_result.f1_mean }}
+            {% elif repeated_results.best_result.r2_mean != None %}
+                {{ repeated_results.best_result.r2_mean }}
+            {% else %}
+                {{ repeated_results.best_result.mae_mean }}
+            {% endif %}
+        </p>
+        {% endif %}
+
+        <h3>Individual runs</h3>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Run</th>
+                        <th>Strategy</th>
+                        <th>Status</th>
+                        <th>Accuracy</th>
+                        <th>Weighted F1</th>
+                        <th>R²</th>
+                        <th>MAE</th>
+                        <th>Error</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for result in repeated_results.runs %}
+                    <tr>
+                        <td>{{ result.repeat }}</td>
+                        <td>{{ result.strategy_label }}</td>
+                        <td>
+                            {% if result.success %}
+                            <span class="success">Success</span>
+                            {% else %}
+                            <span class="failure">Failed</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ result.accuracy|default_if_none:"—" }}</td>
+                        <td>{{ result.f1_score|default_if_none:"—" }}</td>
+                        <td>{{ result.r2_score|default_if_none:"—" }}</td>
+                        <td>{{ result.mae|default_if_none:"—" }}</td>
+                        <td>{{ result.error }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- INDEPENDENT HOLDOUT EVALUATION -->
+
+    {% if independent_results %}
+    <section class="card">
+        <h2>Independent Holdout Evaluation Results</h2>
+
+        <p>
+            Target: <strong>{{ independent_results.target_column }}</strong>
+            &nbsp; | &nbsp;
+            Task: <strong>{{ independent_results.task }}</strong>
+        </p>
+
+        <div class="stats">
+            <div class="stat">Total rows
+                <strong>{{ independent_results.total_rows }}</strong>
+            </div>
+            <div class="stat">Training rows
+                <strong>{{ independent_results.training_rows }}</strong>
+            </div>
+            <div class="stat">Test rows
+                <strong>{{ independent_results.test_rows }}</strong>
+            </div>
+            <div class="stat">Successful strategies
+                <strong>{{ independent_results.successful_runs }}</strong>
+            </div>
+            <div class="stat">Failed strategies
+                <strong>{{ independent_results.failed_runs }}</strong>
+            </div>
+        </div>
+
+        <div class="notice">
+            This evaluation uses one fixed 80/20 stratified split.
+            The test set is kept separate while repair parameters are learned
+            from the training data. It is not used to fit the model.
+            Random state: {{ independent_results.random_state }}.
+        </div>
+
+        {% if independent_results.excluded_identifier_columns %}
+        <p>
+            Excluded identifier columns:
+            <strong>{{ independent_results.excluded_identifier_columns|join:", " }}</strong>
+        </p>
+        {% endif %}
+
+        <h3>Independent test performance by strategy</h3>
+
+        <div class="table-wrap">
+            <table id="independentPerformanceTable">
+                <thead>
+                    <tr>
+                        <th>Strategy</th>
+                        <th>Status</th>
+                        <th>Training Rows</th>
+                        <th>Test Rows</th>
+                        <th>Accuracy</th>
+                        <th>Precision</th>
+                        <th>Recall</th>
+                        <th>Weighted F1</th>
+                        <th>Error</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for result in independent_results.results %}
+                    <tr>
+                        <td>{{ result.strategy }}</td>
+                        <td>
+                            {% if result.status == "Success" %}
+                            <span class="success">Success</span>
+                            {% else %}
+                            <span class="failure">Failed</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ result.training_rows|default_if_none:"—" }}</td>
+                        <td>{{ result.test_rows|default_if_none:"—" }}</td>
+                        <td>
+                            {% if result.accuracy != None %}
+                                {{ result.accuracy|floatformat:4 }}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if result.precision != None %}
+                                {{ result.precision|floatformat:4 }}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if result.recall != None %}
+                                {{ result.recall|floatformat:4 }}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if result.weighted_f1 != None %}
+                                {{ result.weighted_f1|floatformat:4 }}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ result.error|default_if_none:"" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- INDEPENDENT EVALUATION CHARTS -->
+
+        <div class="card" style="margin-top:24px;">
+            <h2>Independent Holdout Performance Charts</h2>
+
+            <p>
+                Visual comparison of accuracy and weighted F1-score
+                on the same independent test dataset.
+            </p>
+
+            <h3>1. Accuracy Comparison</h3>
+            <div class="chart-container">
+                <canvas id="independentAccuracyChart"></canvas>
+            </div>
+
+            <hr style="margin:30px 0; border:0; border-top:1px solid #e2e8f0;">
+
+            <h3>2. Weighted F1 Comparison</h3>
+            <div class="chart-container">
+                <canvas id="independentF1Chart"></canvas>
+            </div>
+
+            <hr style="margin:30px 0; border:0; border-top:1px solid #e2e8f0;">
+
+            <h3>3. Strategy Performance Ranking</h3>
+            <p>Strategies ranked by independent test weighted F1-score.</p>
+            <div class="chart-container">
+                <canvas id="strategyRankingChart"></canvas>
+            </div>
+
+            <p id="independentChartMessage"></p>
+        </div>
+
+        <h3>Best independent holdout result</h3>
+
+        <div class="stat">
+            <strong>{{ independent_results.best_strategy }}</strong>
+
+            <p>
+                Weighted F1:
+                {{ independent_results.best_weighted_f1|floatformat:4 }}
+            </p>
+
+            <p>
+                Original dataset weighted F1:
+                {{ independent_results.original_weighted_f1|floatformat:4 }}
+            </p>
+
+            <p>
+                Difference from original:
+                {{ independent_results.improvement|floatformat:4 }}
+            </p>
+        </div>
+
+        <!-- PDF AND CSV DOWNLOAD BUTTONS -->
+
+        <div style="margin-top: 16px;">
+
+            <a href="{% url 'analyzer:download_ml_evaluation_report' %}"
+               class="download-button pdf-button">
+                Download PDF Evaluation Report
+            </a>
+
+            <a href="{% url 'analyzer:download_ml_evaluation_csv' %}"
+               class="download-button csv-button">
+                Download CSV Results
+            </a>
+
+        </div>
+
+        <h3>Confusion matrix for each successful strategy</h3>
+
+        <p>
+            Matrix rows represent actual classes and columns represent
+            predicted classes. Class ordering follows the evaluator's
+            class ordering.
+        </p>
+
+        {% for result in independent_results.results %}
+            {% if result.status == "Success" %}
+            <h4>{{ result.strategy }}</h4>
+
+            <div class="table-wrap">
+                <table>
+                    <tbody>
+                        {% for matrix_row in result.confusion_matrix %}
+                        <tr>
+                            {% for value in matrix_row %}
+                            <td>{{ value }}</td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        {% endfor %}
+    </section>
+    {% endif %}
+
+</main>
+
+<footer>Self-Evolving Data Repair Intelligence</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    function readScore(value) {
+        const cleaned = value.trim();
+
+        if (
+            cleaned === "" ||
+            cleaned === "—" ||
+            cleaned === "-"
+        ) {
+            return null;
+        }
+
+        const number = Number(cleaned);
+
+        return Number.isFinite(number) ? number : null;
+    }
+
+    function showChartMessage(id, message) {
+        const element = document.getElementById(id);
+
+        if (element) {
+            element.textContent = message;
+        }
+    }
+
+    if (typeof Chart === "undefined") {
+        showChartMessage(
+            "chartMessage",
+            "Chart.js could not load. Check your internet connection and refresh."
+        );
+
+        showChartMessage(
+            "independentChartMessage",
+            "Chart.js could not load. Check your internet connection and refresh."
+        );
+
+        return;
+    }
+
+    // REPEATED EVALUATION CHART
+
+    const repeatedTable = document.getElementById("performanceTable");
+    const repeatedCanvas = document.getElementById("performanceChart");
+
+    if (repeatedTable && repeatedCanvas) {
+        const rows = Array.from(
+            repeatedTable.querySelectorAll("tbody tr")
+        );
+
+        const labels = [];
+        const accuracyValues = [];
+        const f1Values = [];
+
+        rows.forEach(function (row) {
+            const cells = row.querySelectorAll("td");
+
+            if (cells.length < 6) return;
+
+            const strategy = cells[0].textContent.trim();
+            const accuracy = readScore(cells[3].textContent);
+            const f1 = readScore(cells[5].textContent);
+
+            if (accuracy === null && f1 === null) return;
+
+            labels.push(strategy);
+            accuracyValues.push(accuracy);
+            f1Values.push(f1);
+        });
+
+        if (labels.length > 0) {
+            new Chart(repeatedCanvas, {
+                type: "bar",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: "Mean Accuracy",
+                            data: accuracyValues,
+                            borderWidth: 1
+                        },
+                        {
+                            label: "Mean Weighted F1",
+                            data: f1Values,
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            min: 0,
+                            max: 1,
+                            title: {
+                                display: true,
+                                text: "Performance Score"
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return (value * 100) + "%";
+                                }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                autoSkip: false,
+                                maxRotation: 45,
+                                minRotation: 0
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: "top"
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ": " +
+                                        (context.parsed.y * 100).toFixed(2) + "%";
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        } else {
+            showChartMessage(
+                "chartMessage",
+                "No repeated evaluation performance data is available."
+            );
+        }
+    }
+
+    // INDEPENDENT HOLDOUT CHARTS
+
+    const independentTable = document.getElementById(
+        "independentPerformanceTable"
+    );
+
+    if (!independentTable) return;
+
+    const independentRows = Array.from(
+        independentTable.querySelectorAll("tbody tr")
+    );
+
+    const strategyLabels = [];
+    const independentAccuracy = [];
+    const independentF1 = [];
+
+    independentRows.forEach(function (row) {
+        const cells = row.querySelectorAll("td");
+
+        if (cells.length < 8) return;
+
+        const strategy = cells[0].textContent.trim();
+        const status = cells[1].textContent.trim();
+
+        if (status !== "Success") return;
+
+        const accuracy = readScore(cells[4].textContent);
+        const f1 = readScore(cells[7].textContent);
+
+        if (accuracy === null && f1 === null) return;
+
+        strategyLabels.push(strategy);
+        independentAccuracy.push(accuracy);
+        independentF1.push(f1);
+    });
+
+    if (strategyLabels.length === 0) {
+        showChartMessage(
+            "independentChartMessage",
+            "No successful independent evaluation results are available."
+        );
+        return;
+    }
+
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                min: 0,
+                max: 1,
+                title: {
+                    display: true,
+                    text: "Performance Score"
+                },
+                ticks: {
+                    callback: function(value) {
+                        return (value * 100) + "%";
+                    }
+                }
+            },
+            x: {
+                ticks: {
+                    autoSkip: false,
+                    maxRotation: 40,
+                    minRotation: 0
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                display: true,
+                position: "top"
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.dataset.label + ": " +
+                            (context.parsed.y * 100).toFixed(2) + "%";
+                    }
+                }
+            }
+        }
+    };
+
+    // CHART 1: ACCURACY
+
+    const accuracyCanvas = document.getElementById(
+        "independentAccuracyChart"
+    );
+
+    if (accuracyCanvas) {
+        new Chart(accuracyCanvas, {
+            type: "bar",
+            data: {
+                labels: strategyLabels,
+                datasets: [{
+                    label: "Independent Test Accuracy",
+                    data: independentAccuracy,
+                    borderWidth: 1
+                }]
+            },
+            options: commonOptions
+        });
+    }
+
+    // CHART 2: WEIGHTED F1
+
+    const f1Canvas = document.getElementById(
+        "independentF1Chart"
+    );
+
+    if (f1Canvas) {
+        new Chart(f1Canvas, {
+            type: "bar",
+            data: {
+                labels: strategyLabels,
+                datasets: [{
+                    label: "Independent Test Weighted F1",
+                    data: independentF1,
+                    borderWidth: 1
+                }]
+            },
+            options: commonOptions
+        });
+    }
+
+    // CHART 3: STRATEGY RANKING
+
+    const rankingCanvas = document.getElementById(
+        "strategyRankingChart"
+    );
+
+    if (rankingCanvas) {
+        const rankingData = strategyLabels
+            .map(function(label, index) {
+                return {
+                    label: label,
+                    score: independentF1[index]
+                };
+            })
+            .filter(function(item) {
+                return item.score !== null;
+            })
+            .sort(function(a, b) {
+                return b.score - a.score;
+            });
+
+        new Chart(rankingCanvas, {
+            type: "bar",
+            data: {
+                labels: rankingData.map(item => item.label),
+                datasets: [{
+                    label: "Weighted F1 Ranking",
+                    data: rankingData.map(item => item.score),
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        min: 0,
+                        max: 1,
+                        title: {
+                            display: true,
+                            text: "Weighted F1 Score"
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return (value * 100) + "%";
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return "Weighted F1: " +
+                                    (context.parsed.x * 100).toFixed(2) + "%";
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    showChartMessage(
+        "independentChartMessage",
+        "Charts display results from the independent holdout test set. Higher accuracy and weighted F1 indicate better classification performance on this test set."
+    );
+});
+</script>
+
+</body>
+</html>

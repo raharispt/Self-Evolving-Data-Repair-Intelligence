@@ -1,0 +1,404 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repair Strategy Comparison</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #243047;
+        }
+
+        header {
+            background: #14213d;
+            color: white;
+            padding: 24px 6%;
+        }
+
+        header h1 {
+            margin: 0 0 8px;
+        }
+
+        header p {
+            margin: 0;
+            color: #dbe5f5;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 3px 14px rgba(20, 33, 61, 0.07);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #14213d;
+        }
+
+        .help {
+            color: #65718a;
+            line-height: 1.6;
+        }
+
+        label {
+            display: block;
+            margin: 16px 0 8px;
+            font-weight: bold;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        button, .button {
+            display: inline-block;
+            margin-top: 18px;
+            padding: 12px 20px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover, .button:hover {
+            background: #1d4ed8;
+        }
+
+        .error {
+            background: #fff0f0;
+            color: #a11b1b;
+            border: 1px solid #f3b7b7;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 20px;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+        }
+
+        .metric {
+            padding: 18px;
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+
+        .metric span {
+            display: block;
+            color: #65718a;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .metric strong {
+            font-size: 25px;
+            color: #14213d;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #eaf0f9;
+            color: #14213d;
+        }
+
+        tr:hover td {
+            background: #fafcff;
+        }
+
+        .success {
+            color: #166534;
+            font-weight: bold;
+        }
+
+        .failed {
+            color: #b91c1c;
+            font-weight: bold;
+        }
+
+        .recommendation {
+            border-left: 5px solid #2563eb;
+        }
+
+        .note {
+            background: #fff8e7;
+            padding: 14px;
+            border-radius: 8px;
+            color: #77520b;
+            line-height: 1.6;
+        }
+
+        nav {
+            margin-top: 20px;
+        }
+
+        nav a {
+            color: #dbeafe;
+            margin-right: 16px;
+            text-decoration: none;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 22px;
+            }
+
+            main {
+                padding: 0 12px;
+                margin-top: 18px;
+            }
+
+            .card {
+                padding: 16px;
+            }
+        }
+        .download-section {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .download-button {
+            display: inline-block;
+            padding: 12px 20px;
+            background-color: #198754;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: background-color 0.2s ease;
+        }
+
+        .download-button:hover {
+            background-color: #146c43;
+        }
+    </style>
+</head>
+
+<body>
+<header>
+    <h1>Repair Strategy Comparison</h1>
+    <p>Compare data-quality results from multiple repair methods.</p>
+
+    <nav>
+        <a href="{% url 'analyzer:home' %}">Home</a>
+        <a href="{% url 'analyzer:upload_dataset' %}">Dataset Analysis</a>
+        <a href="{% url 'analyzer:damage_simulation' %}">Damage Simulation</a>
+        <a href="{% url 'analyzer:repair_page' %}">Repair Dataset</a>
+    </nav>
+</header>
+
+<main>
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <section class="card">
+        <h2>Upload a dataset</h2>
+        <p class="help">
+            Upload a CSV or Excel dataset. The application will run each
+            available repair strategy against the same original dataset.
+        </p>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <label for="dataset">Choose your dataset</label>
+            <input
+                type="file"
+                id="dataset"
+                name="dataset"
+                accept=".csv,.xlsx,.xls"
+                required
+            >
+
+            <button type="submit">Compare Repair Strategies</button>
+        </form>
+    </section>
+
+    {% if compared %}
+        <section class="card">
+            <h2>Dataset overview</h2>
+            <p class="help">File: {{ filename }}</p>
+
+            <div class="metrics">
+                <div class="metric">
+                    <span>Original rows</span>
+                    <strong>{{ original_metrics.row_count }}</strong>
+                </div>
+
+                <div class="metric">
+                    <span>Columns</span>
+                    <strong>{{ original_metrics.column_count }}</strong>
+                </div>
+
+                <div class="metric">
+                    <span>Missing values</span>
+                    <strong>{{ original_metrics.missing_values }}</strong>
+                </div>
+
+                <div class="metric">
+                    <span>Duplicate rows</span>
+                    <strong>{{ original_metrics.duplicate_rows }}</strong>
+                </div>
+            </div>
+        </section>
+
+        {% if best_strategy %}
+            <section class="card recommendation">
+                <h2>Provisional best strategy</h2>
+                <h3>{{ best_strategy.strategy_label }}</h3>
+
+                <p>
+                    Remaining missing values:
+                    <strong>{{ best_strategy.repaired_missing }}</strong>
+                </p>
+
+                <p>
+                    Remaining duplicate rows:
+                    <strong>{{ best_strategy.repaired_duplicates }}</strong>
+                </p>
+
+                <p class="note">
+                    This selection uses missing-value count first, followed
+                    by duplicate-row count. It is a data-quality heuristic,
+                    not proof of better predictive accuracy. Some repair
+                    strategies do not aim to remove missing values or
+                    duplicates, so consider your dataset's needs.
+                </p>
+            </section>
+        {% endif %}
+        
+        {% if compared and download_url %}
+            <div class="download-section">
+                <a href="{{ download_url }}" class="download-button">
+                    Download Best Repaired Dataset (CSV)
+                </a>
+            </div>
+        {% endif %}
+
+
+        <section class="card">
+            <h2>Strategy comparison results</h2>
+
+            <p class="help">
+                Successful strategies: {{ successful_count }} |
+                Failed strategies: {{ failed_count }}
+            </p>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Strategy</th>
+                            <th>Status</th>
+                            <th>Rows before</th>
+                            <th>Rows after</th>
+                            <th>Missing before</th>
+                            <th>Missing after</th>
+                            <th>Duplicates before</th>
+                            <th>Duplicates after</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for row in results %}
+                            <tr>
+                                <td>{{ row.strategy_label }}</td>
+
+                                <td>
+                                    {% if row.success %}
+                                        <span class="success">Success</span>
+                                    {% else %}
+                                        <span class="failed">Failed</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ row.original_rows }}</td>
+                                <td>{{ row.repaired_rows|default_if_none:"—" }}</td>
+                                <td>{{ row.original_missing }}</td>
+                                <td>{{ row.repaired_missing|default_if_none:"—" }}</td>
+                                <td>{{ row.original_duplicates }}</td>
+                                <td>{{ row.repaired_duplicates|default_if_none:"—" }}</td>
+                            </tr>
+
+                            {% if not row.success %}
+                                <tr>
+                                    <td colspan="8">
+                                        <span class="failed">Error:</span>
+                                        {{ row.error }}
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% empty %}
+                            <tr>
+                                <td colspan="8">
+                                    No comparison results are available.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="card">
+        <h2>What does this comparison mean?</h2>
+        <ul>
+            <li><strong>Mean:</strong> fills missing numeric values using the mean.</li>
+            <li><strong>Median:</strong> fills missing numeric values using the median.</li>
+            <li><strong>Mode:</strong> fills missing values using the most frequent value.</li>
+            <li><strong>IQR outlier treatment:</strong> treats extreme numeric values.</li>
+            <li><strong>Duplicate removal:</strong> removes repeated rows.</li>
+            <li><strong>Combined repair:</strong> applies several repair operations together.</li>
+        </ul>
+
+        <p class="note">
+            The exact operations depend on the implementation of your
+            existing repair engine. A lower missing-value or duplicate
+            count alone does not establish that a dataset is more accurate.
+        </p>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dataset Upload | Self-Evolving Data Repair Intelligence</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            color: #172033;
+        }
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px 7%;
+        }
+        header h1 { margin: 0; font-size: 24px; }
+        header p { margin-bottom: 0; color: #dbeafe; }
+        main { max-width: 1150px; margin: 30px auto; padding: 0 20px; }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 18px #17255412;
+        }
+        h2 { margin-top: 0; }
+        .upload-form {
+            border: 2px dashed #93a9d0;
+            border-radius: 10px;
+            padding: 25px;
+            background: #f8faff;
+        }
+        input[type="file"] { display: block; margin: 18px 0; max-width: 100%; }
+        button, .button {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            padding: 12px 20px;
+            border: 0;
+            border-radius: 7px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 15px;
+        }
+        button:hover, .button:hover { background: #1d4ed8; }
+        .error {
+            padding: 14px;
+            border-radius: 8px;
+            color: #991b1b;
+            background: #fee2e2;
+            margin-bottom: 20px;
+            overflow-wrap: anywhere;
+        }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        .metric {
+            padding: 18px;
+            background: #eff6ff;
+            border-radius: 9px;
+        }
+        .metric span { display: block; color: #475569; font-size: 14px; }
+        .metric strong { display: block; margin-top: 8px; font-size: 25px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 550px; }
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+        th { background: #eff6ff; }
+        .note { color: #64748b; font-size: 14px; }
+        .top-links { margin-bottom: 20px; }
+        .top-links a { color: #2563eb; text-decoration: none; }
+        footer { text-align: center; color: #64748b; padding: 25px; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Self-Evolving Data Repair Intelligence</h1>
+    <p>Dataset upload, preprocessing and quality analysis</p>
+</header>
+
+<main>
+    <div class="top-links">
+        <a href="{% url 'analyzer:home' %}">← Back to Home</a>
+    </div>
+
+    <section class="card">
+        <h2>Upload your dataset</h2>
+        <p>Select a CSV or Excel file to inspect its quality and preview its data.</p>
+
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form class="upload-form" method="post"
+              enctype="multipart/form-data">
+            {% csrf_token %}
+            <label for="dataset"><strong>Choose a dataset file</strong></label>
+            <input
+                type="file"
+                id="dataset"
+                name="dataset"
+                accept=".csv,.xlsx,.xls"
+                required
+            >
+            <p class="note">Supported formats: CSV, XLSX and XLS. Maximum size: 20 MB.</p>
+            <button type="submit">Upload and Analyze</button>
+        </form>
+    </section>
+
+    {% if uploaded %}
+        <section class="card">
+            <h2>Dataset quality report</h2>
+            <p><strong>File:</strong> {{ filename }}</p>
+
+            <div class="metrics">
+                <div class="metric">
+                    <span>Total rows</span>
+                    <strong>{{ row_count }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Total columns</span>
+                    <strong>{{ column_count }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Missing values</span>
+                    <strong>{{ total_missing }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Duplicate rows</span>
+                    <strong>{{ duplicate_count }}</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Column analysis</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Column</th>
+                            <th>Data type</th>
+                            <th>Missing values</th>
+                            <th>Missing (%)</th>
+                            <th>Unique values</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for column in column_details %}
+                            <tr>
+                                <td>{{ column.name }}</td>
+                                <td>{{ column.data_type }}</td>
+                                <td>{{ column.missing }}</td>
+                                <td>{{ column.missing_percent }}%</td>
+                                <td>{{ column.unique }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Dataset preview</h2>
+            <p class="note">Showing the first {{ preview_count }} rows.</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            {% for column in columns %}
+                                <th>{{ column }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in preview_rows %}
+                            <tr>
+                                {% for value in row %}
+                                    <td>{{ value }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+</main>
+
+<footer>
+    Self-Evolving Data Repair Intelligence
+</footer>
+</body>
+</html>

@@ -1,0 +1,45 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Django database and logs
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Uploaded and generated data
+media/
+staticfiles/
+damaged_datasets/
+*.csv
+*.xlsx
+*.xls
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Testing and cache
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/

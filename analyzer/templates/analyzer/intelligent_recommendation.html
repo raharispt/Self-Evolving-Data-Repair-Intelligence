@@ -1,0 +1,374 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Data Repair Recommendation</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+        nav {
+            background: #172554;
+            padding: 17px 4%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        nav a:hover { color: #93c5fd; }
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px rgba(0,0,0,.06);
+        }
+        h1, h2 { color: #172554; }
+        .subtitle { color: #64748b; }
+        input[type="file"] {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 18px 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+        }
+        button, .action-link {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            padding: 12px 22px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+            margin-top: 12px;
+        }
+        button:hover, .action-link:hover { background: #1d4ed8; }
+        .download-link { background: #15803d; }
+        .download-link:hover { background: #166534; }
+        .evaluation-link { background: #6d28d9; }
+        .evaluation-link:hover { background: #5b21b6; }
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 7px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        .stat {
+            background: #eff6ff;
+            padding: 18px;
+            border-radius: 9px;
+        }
+        .stat strong {
+            display: block;
+            font-size: 27px;
+            color: #1d4ed8;
+            margin-top: 10px;
+        }
+        .recommendation {
+            background: #eff6ff;
+            border-left: 5px solid #2563eb;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .score {
+            font-size: 34px;
+            font-weight: bold;
+            color: #166534;
+        }
+        .table-wrap { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        th {
+            background: #172554;
+            color: white;
+        }
+        tr:nth-child(even) { background: #f8fafc; }
+        .best-row {
+            background: #dcfce7 !important;
+            font-weight: bold;
+        }
+        .note {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        @media(max-width: 600px) {
+            .container { padding: 12px; }
+            .panel { padding: 17px; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="{% url 'analyzer:home' %}">Home</a>
+    <a href="{% url 'analyzer:upload_dataset' %}">Dataset Analysis</a>
+    <a href="{% url 'analyzer:damage_simulation' %}">Damage Simulation</a>
+    <a href="{% url 'analyzer:repair_page' %}">Repair Dataset</a>
+    <a href="{% url 'analyzer:repair_comparison' %}">Repair Comparison</a>
+    <a href="{% url 'analyzer:ml_evaluation' %}">ML Evaluation</a>
+</nav>
+
+<main class="container">
+
+    <section class="panel">
+        <h1>Intelligent Data Repair Recommendation</h1>
+        <p class="subtitle">
+            Analyze dataset quality, evaluate repair strategies,
+            and identify the most suitable repair approach.
+        </p>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <label for="dataset">
+                <strong>Select CSV or Excel dataset</strong>
+            </label>
+            <input
+                type="file"
+                id="dataset"
+                name="dataset"
+                accept=".csv,.xlsx,.xls"
+                required
+            >
+            <button type="submit">Analyze and Recommend</button>
+        </form>
+    </section>
+
+    {% if error %}
+    <section class="panel">
+        <div class="error"><strong>Error:</strong> {{ error }}</div>
+    </section>
+    {% endif %}
+
+    {% if analyzed and result %}
+        {% with quality=result.dataset_analysis %}
+
+        <section class="panel">
+            <h2>Dataset Quality Report</h2>
+            <p><strong>Uploaded file:</strong> {{ filename }}</p>
+
+            <div class="stats">
+                <div class="stat">Total Rows
+                    <strong>{{ quality.rows }}</strong>
+                </div>
+                <div class="stat">Total Columns
+                    <strong>{{ quality.columns }}</strong>
+                </div>
+                <div class="stat">Total Cells
+                    <strong>{{ quality.total_cells }}</strong>
+                </div>
+                <div class="stat">Missing Values
+                    <strong>{{ quality.missing_values }}</strong>
+                </div>
+                <div class="stat">Missing Percentage
+                    <strong>{{ quality.missing_percentage }}%</strong>
+                </div>
+                <div class="stat">Duplicate Rows
+                    <strong>{{ quality.duplicate_rows }}</strong>
+                </div>
+                <div class="stat">Potential Outliers
+                    <strong>{{ quality.total_outliers }}</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Intelligent Repair Recommendation</h2>
+
+            <div class="recommendation">
+                <h3>{{ result.recommended_strategy.strategy_name }}</h3>
+
+                <p>Recommendation Score:</p>
+                <div class="score">
+                    {{ result.recommended_strategy.quality_score }}%
+                </div>
+
+                <p>
+                    <strong>Recommendation method:</strong>
+                    {{ result.recommendation_type }}
+                </p>
+
+                <p>
+                    <strong>Reason:</strong>
+                    {{ result.recommendation_reason }}
+                </p>
+
+                {% if download_url %}
+                    <hr>
+                    <h3>Recommended Dataset Repair Completed</h3>
+
+                    <p>
+                        Your dataset has been repaired using
+                        {{ result.recommended_strategy.strategy_name }}.
+                    </p>
+
+                    <p><strong>Rows after repair:</strong>
+                        {{ repair_report.final_rows }}
+                    </p>
+                    <p><strong>Missing values filled:</strong>
+                        {{ repair_report.filled_missing }}
+                    </p>
+                    <p><strong>Outlier values capped:</strong>
+                        {{ repair_report.outlier_values_capped }}
+                    </p>
+                    <p><strong>Duplicate rows removed:</strong>
+                        {{ repair_report.duplicates_removed }}
+                    </p>
+
+                    <a class="action-link download-link"
+                       href="{{ download_url }}">
+                        Download Recommended Repaired Dataset
+                    </a>
+
+                    <p>
+                        <a class="action-link evaluation-link"
+                           href="{% url 'analyzer:ml_evaluation' %}">
+                            Continue to ML Evaluation
+                        </a>
+                    </p>
+                    <p class="note">
+                        The ML evaluation will compare the original dataset
+                        with the available repair strategies. We will connect
+                        this workflow to the uploaded dataset in the next step.
+                    </p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Repair Strategy Comparison</h2>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Strategy</th>
+                            <th>Status</th>
+                            <th>Quality Score</th>
+                            <th>Remaining Missing</th>
+                            <th>Remaining Duplicates</th>
+                            <th>Remaining Outliers</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in result.ranked_results %}
+                        <tr {% if item.strategy_key == result.recommended_strategy.strategy_key %}class="best-row"{% endif %}>
+                            <td>{{ item.strategy_name }}</td>
+                            <td>{{ item.status }}</td>
+                            <td>{{ item.quality_score }}%</td>
+                            <td>{{ item.remaining_missing }}</td>
+                            <td>{{ item.remaining_duplicates }}</td>
+                            <td>{{ item.remaining_outliers }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6">No strategy results available.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Dataset Column Information</h2>
+
+            <p><strong>Numeric Columns:</strong></p>
+            <p>{{ quality.numeric_columns|join:", " }}</p>
+
+            <p><strong>Categorical Columns:</strong></p>
+            <p>{{ quality.categorical_columns|join:", " }}</p>
+
+            <h3>Missing Values by Column</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Column</th>
+                            <th>Missing Values</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for column, count in quality.missing_by_column.items %}
+                        <tr>
+                            <td>{{ column }}</td>
+                            <td>{{ count }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2">No missing values found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Outliers by Column</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Column</th>
+                            <th>Potential Outliers</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for column, count in quality.outlier_details.items %}
+                        <tr>
+                            <td>{{ column }}</td>
+                            <td>{{ count }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2">No potential outliers detected.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {% endwith %}
+
+        <section class="panel">
+            <h2>Scoring Method</h2>
+            <p>{{ result.score_note }}</p>
+            <p class="note">
+                This recommendation engine currently uses rule-based scoring
+                based on defect reduction. The score is not a trained machine
+                learning prediction and does not establish that repaired
+                values are accurate. Predictive validation is a separate step.
+            </p>
+        </section>
+    {% endif %}
+
+</main>
+</body>
+</html>

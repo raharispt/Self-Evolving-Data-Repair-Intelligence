@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Damage Simulation | Self-Evolving Data Repair Intelligence</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            color: #172033;
+        }
+        header {
+            padding: 24px 7%;
+            background: #172554;
+            color: white;
+        }
+        header h1 { margin: 0; font-size: 25px; }
+        header p { color: #dbeafe; line-height: 1.6; }
+        main { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 22px;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px #17255412;
+        }
+        h2 { margin-top: 0; }
+        .back { display: inline-block; margin-bottom: 20px; }
+        a { color: #2563eb; text-decoration: none; }
+        label { display: block; margin-top: 18px; font-weight: bold; }
+        input[type="file"], select, input[type="number"] {
+            display: block;
+            width: 100%;
+            max-width: 500px;
+            padding: 12px;
+            margin-top: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: white;
+        }
+        button, .button {
+            display: inline-block;
+            margin-top: 22px;
+            padding: 12px 20px;
+            border: 0;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+            font-size: 15px;
+            text-decoration: none;
+        }
+        button:hover, .button:hover { background: #1d4ed8; }
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            overflow-wrap: anywhere;
+        }
+        .success {
+            background: #dcfce7;
+            color: #166534;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+        }
+        .metric { background: #eff6ff; padding: 18px; border-radius: 9px; }
+        .metric span { display: block; color: #475569; font-size: 14px; }
+        .metric strong { display: block; font-size: 26px; margin-top: 8px; }
+        .table-wrap { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; min-width: 500px; }
+        th, td {
+            text-align: left;
+            padding: 11px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+        th { background: #eff6ff; }
+        .note { color: #64748b; line-height: 1.6; font-size: 14px; }
+        footer { text-align: center; color: #64748b; padding: 25px; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Dataset Damage Simulation</h1>
+    <p>Introduce controlled data-quality problems for machine-learning experiments.</p>
+</header>
+
+<main>
+    <a class="back" href="{% url 'analyzer:home' %}">← Back to Home</a>
+    <section class="card">
+        <h2>Configure your experiment</h2>
+        <p class="note">
+            Upload a dataset, choose a damage type, and set the percentage
+            of eligible cells or rows to affect. Your uploaded original is
+            not overwritten.
+        </p>
+
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <label for="dataset">Dataset file</label>
+            <input
+                type="file"
+                id="dataset"
+                name="dataset"
+                accept=".csv,.xlsx,.xls"
+                required
+            >
+
+            <label for="damage_type">Damage type</label>
+            <select id="damage_type" name="damage_type" required>
+                {% for key, label in damage_types.items %}
+                    <option
+                        value="{{ key }}"
+                        {% if damage_type == key %}selected{% endif %}
+                    >{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="damage_rate">Damage percentage (1–50%)</label>
+            <input
+                type="number"
+                id="damage_rate"
+                name="damage_rate"
+                min="1"
+                max="50"
+                value="{{ damage_rate }}"
+                required
+            >
+
+            <button type="submit">Run Damage Simulation</button>
+        </form>
+    </section>
+
+    {% if damaged %}
+        <section class="card">
+            <div class="success">
+                Damage simulation completed successfully. Your damaged
+                dataset is ready to download.
+            </div>
+
+            <h2>Experiment summary</h2>
+            <p><strong>Original file:</strong> {{ filename }}</p>
+            <p><strong>Damage method:</strong> {{ damage_type_label }}</p>
+            <p><strong>Configured damage rate:</strong> {{ damage_rate }}%</p>
+
+            <div class="metrics">
+                <div class="metric">
+                    <span>Original rows</span>
+                    <strong>{{ original_rows }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Rows after simulation</span>
+                    <strong>{{ damaged_rows }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Columns</span>
+                    <strong>{{ original_columns }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Missing cells after simulation</span>
+                    <strong>{{ damaged_missing }}</strong>
+                </div>
+            </div>
+
+            <a class="button" href="{{ download_url }}">
+                Download Damaged CSV
+            </a>
+        </section>
+
+        <section class="card">
+            <h2>Damaged dataset preview</h2>
+            <p class="note">Preview of the first 10 rows of the simulated data.</p>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            {% for column in preview_columns %}
+                                <th>{{ column }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in preview_rows %}
+                            <tr>
+                                {% for value in row %}
+                                    <td>{{ value }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+</main>
+
+<footer>Self-Evolving Data Repair Intelligence</footer>
+</body>
+</html>

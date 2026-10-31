@@ -1,0 +1,585 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Self-Evolving Data Repair Intelligence</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f8ff;
+            color: #102b55;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            min-height: 70px;
+            background: #082957;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 4%;
+            gap: 20px;
+        }
+
+        .brand {
+            color: white;
+            font-size: 19px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .brand span {
+            color: #55c8ff;
+            margin-right: 9px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .nav-links a {
+            color: #eaf3ff;
+            text-decoration: none;
+            font-size: 13px;
+            padding: 10px 13px;
+            border-radius: 25px;
+            transition: 0.3s;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            background: #1768d8;
+            color: white;
+        }
+
+        /* HERO SECTION */
+        .hero {
+            min-height: 490px;
+            padding: 65px 6% 45px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 35px;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 85% 35%, #c8e1ff 0, transparent 35%),
+                linear-gradient(115deg, #ffffff, #eaf3ff);
+        }
+
+        .hero-content {
+            flex: 1;
+            max-width: 650px;
+        }
+
+        .hero h1 {
+            font-size: clamp(35px, 4.2vw, 59px);
+            line-height: 1.12;
+            font-weight: 800;
+            color: #092c60;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 span {
+            color: #1473e6;
+        }
+
+        .hero-line {
+            width: 125px;
+            height: 4px;
+            background: #2584f4;
+            margin-bottom: 22px;
+            border-radius: 5px;
+        }
+
+        .hero-description {
+            font-size: 19px;
+            line-height: 1.6;
+            color: #526783;
+            max-width: 570px;
+            margin-bottom: 28px;
+        }
+
+        .highlight {
+            display: inline-flex;
+            align-items: center;
+            gap: 13px;
+            padding: 15px 24px;
+            border-radius: 35px;
+            background: linear-gradient(100deg, #0755c9, #48a8f8);
+            color: white;
+            font-size: 19px;
+            font-weight: 700;
+            box-shadow: 0 7px 18px #1768d833;
+        }
+
+        .highlight-icon {
+            font-size: 25px;
+        }
+
+        /* HERO ILLUSTRATION */
+        .hero-visual {
+            flex: 1;
+            min-height: 320px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .visual-circle {
+            width: 330px;
+            height: 330px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #dcecff, #8bbcff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 20px 55px #3179d52b;
+            position: relative;
+        }
+
+        .database {
+            width: 150px;
+            height: 175px;
+            position: relative;
+            background: linear-gradient(90deg, #0750b4, #1685ed, #0647a4);
+            border-radius: 50% / 12%;
+            box-shadow: 0 20px 25px #06458a55;
+        }
+
+        .database::before,
+        .database::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 43px;
+            border-radius: 50%;
+        }
+
+        .database::before {
+            top: 0;
+            background: linear-gradient(180deg, #8ed8ff, #1684ed);
+            border-bottom: 5px solid #0752a9;
+        }
+
+        .database::after {
+            top: 55px;
+            border-top: 5px solid #85caff;
+            border-bottom: 5px solid #0752a9;
+            background: linear-gradient(90deg, #0750b4, #1685ed);
+        }
+
+        .database-middle {
+            position: absolute;
+            top: 115px;
+            left: 0;
+            width: 100%;
+            height: 43px;
+            border-radius: 50%;
+            border-top: 5px solid #85caff;
+            background: linear-gradient(90deg, #0750b4, #1685ed);
+        }
+
+        .shield {
+            position: absolute;
+            right: 5px;
+            bottom: 40px;
+            width: 95px;
+            height: 110px;
+            background: linear-gradient(145deg, #1b9dff, #0750c4);
+            clip-path: polygon(50% 0, 100% 20%, 92% 70%, 50% 100%, 8% 70%, 0 20%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 48px;
+            filter: drop-shadow(0 8px 8px #003d8a55);
+        }
+
+        .floating-icon {
+            position: absolute;
+            background: white;
+            width: 65px;
+            height: 65px;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            box-shadow: 0 8px 22px #174f9825;
+        }
+
+        .icon-one {
+            top: 25px;
+            left: 10px;
+        }
+
+        .icon-two {
+            top: 45px;
+            right: 0;
+        }
+
+        .icon-three {
+            bottom: 20px;
+            left: 20px;
+        }
+
+        /* FEATURE CARDS */
+        .features {
+            padding: 35px 4% 65px;
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 17px;
+            background: #f4f8ff;
+        }
+
+        .feature-card {
+            min-height: 205px;
+            background: white;
+            border: 1px solid #e2edff;
+            border-radius: 18px;
+            padding: 23px 15px;
+            text-align: center;
+            box-shadow: 0 5px 17px #174f9810;
+            transition: 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 25px #174f9820;
+            border-color: #9bc8ff;
+        }
+
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 29px;
+            margin-bottom: 16px;
+        }
+
+        .blue {
+            background: #dcecff;
+        }
+
+        .green {
+            background: #d9f8e9;
+        }
+
+        .purple {
+            background: #eee2ff;
+        }
+
+        .orange {
+            background: #ffead4;
+        }
+
+        .cyan {
+            background: #d9f7f7;
+        }
+
+        .feature-card h3 {
+            color: #102e5d;
+            font-size: 15px;
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            color: #61738c;
+            font-size: 13px;
+            line-height: 1.55;
+            flex: 1;
+        }
+
+        .feature-link {
+            width: 35px;
+            height: 35px;
+            margin-top: 15px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e7f1ff;
+            color: #1267d8;
+            text-decoration: none;
+            font-size: 21px;
+            transition: 0.3s;
+        }
+
+        .feature-link:hover {
+            background: #1267d8;
+            color: white;
+        }
+
+        /* FOOTER */
+        .footer {
+            background: #082957;
+            color: white;
+            text-align: center;
+            padding: 27px 15px;
+        }
+
+        .footer h3 {
+            font-size: 19px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .footer h3 span {
+            color: #42d9f5;
+        }
+
+        .footer p {
+            color: #c6d8f2;
+            font-size: 13px;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1150px) {
+            .features {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .nav-links a {
+                font-size: 12px;
+                padding: 8px;
+            }
+        }
+
+        @media (max-width: 800px) {
+            .navbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .nav-links {
+                justify-content: flex-start;
+            }
+
+            .hero {
+                flex-direction: column;
+                text-align: center;
+                padding-top: 45px;
+            }
+
+            .hero-content {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .hero-description {
+                font-size: 16px;
+            }
+
+            .hero-visual {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .features {
+                grid-template-columns: repeat(2, 1fr);
+                padding: 25px 4%;
+            }
+
+            .feature-card {
+                padding: 18px 10px;
+            }
+
+            .feature-card h3 {
+                font-size: 13px;
+            }
+
+            .feature-card p {
+                font-size: 12px;
+            }
+
+            .visual-circle {
+                width: 260px;
+                height: 260px;
+            }
+
+            .database {
+                transform: scale(0.8);
+            }
+
+            .shield {
+                transform: scale(0.8);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+    <nav class="navbar">
+        <div class="brand">
+            <span>▤</span>
+            Self-Evolving Data Repair Intelligence
+        </div>
+
+        <div class="nav-links">
+            <a href="{% url 'analyzer:home' %}" class="active">⌂ Home</a>
+            <a href="{% url 'analyzer:upload_dataset' %}">▦ Dataset Analysis</a>
+            <a href="{% url 'analyzer:damage_simulation' %}">ϟ Damage Simulation</a>
+            <a href="{% url 'analyzer:repair_page' %}">⚒ Repair Dataset</a>
+            <a href="{% url 'analyzer:repair_comparison' %}">⚖ Repair Comparison</a>
+            <a href="{% url 'analyzer:ml_evaluation' %}">▥ ML Evaluation</a>
+            <a href="{% url 'analyzer:intelligent_recommendation' %}">✧ Intelligent Recommendation</a>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <h1>
+                Self-Evolving<br>
+                Data Repair <span>Intelligence</span>
+            </h1>
+
+            <div class="hero-line"></div>
+
+            <p class="hero-description">
+                AI-powered dataset analysis, damage simulation
+                and intelligent data repair.
+            </p>
+
+            <div class="highlight">
+                <span class="highlight-icon">✓</span>
+                Improve the Reliability of Your Data
+            </div>
+
+        </div>
+
+        <!-- CSS DATABASE ILLUSTRATION -->
+        <div class="hero-visual">
+
+            <div class="visual-circle">
+
+                <div class="floating-icon icon-one">▥</div>
+                <div class="floating-icon icon-two">📊</div>
+                <div class="floating-icon icon-three">⚙</div>
+
+                <div class="database">
+                    <div class="database-middle"></div>
+                </div>
+
+                <div class="shield">✓</div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- SIX EXISTING MODULES -->
+    <section class="features">
+
+        <div class="feature-card">
+            <div class="feature-icon blue">⌕</div>
+            <h3>1. Data Preprocessing</h3>
+            <p>
+                Inspect dataset dimensions, missing values,
+                duplicate records and column data types.
+            </p>
+            <a class="feature-link"
+               href="{% url 'analyzer:upload_dataset' %}">→</a>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon green">ϟ</div>
+            <h3>2. Damage Simulation</h3>
+            <p>
+                Generate controlled missing values, numeric noise,
+                categorical noise and duplicate records.
+            </p>
+            <a class="feature-link"
+               href="{% url 'analyzer:damage_simulation' %}">→</a>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon purple">⚒</div>
+            <h3>3. Data Repair</h3>
+            <p>
+                Apply mean, median and mode imputation,
+                IQR outlier treatment and duplicate removal.
+            </p>
+            <a class="feature-link"
+               href="{% url 'analyzer:repair_page' %}">→</a>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon orange">⚖</div>
+            <h3>4. Repair Comparison</h3>
+            <p>
+                Compare multiple repair strategies and
+                identify the most suitable repair approach.
+            </p>
+            <a class="feature-link"
+               href="{% url 'analyzer:repair_comparison' %}">→</a>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon cyan">▥</div>
+            <h3>5. Machine Learning Evaluation</h3>
+            <p>
+                Evaluate model performance before and
+                after data repair.
+            </p>
+            <a class="feature-link"
+               href="{% url 'analyzer:ml_evaluation' %}">→</a>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon green">♧</div>
+            <h3>6. Intelligent Recommendation</h3>
+            <p>
+                Analyze dataset quality and recommend
+                the best repair strategy.
+            </p>
+            <a class="feature-link"
+               href="{% url 'analyzer:intelligent_recommendation' %}">→</a>
+        </div>
+
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <h3>
+            Turn Your Data Challenges into
+            <span>Data Quality Success</span>
+        </h3>
+
+        <p>
+            Self-Evolving Data Repair Intelligence · Django
+        </p>
+    </footer>
+
+</body>
+</html>

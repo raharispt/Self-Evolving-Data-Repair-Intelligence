@@ -1,0 +1,211 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Repair | Self-Evolving Data Repair Intelligence</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            color: #172033;
+            background: #f3f6fb;
+        }
+        header {
+            padding: 24px 7%;
+            color: white;
+            background: #172554;
+        }
+        header h1 { margin: 0; font-size: 25px; }
+        header p { color: #dbeafe; line-height: 1.6; }
+        main { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+        .back { display: inline-block; margin-bottom: 20px; color: #2563eb; text-decoration: none; }
+        .card {
+            padding: 25px;
+            margin-bottom: 22px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px #17255412;
+        }
+        h2 { margin-top: 0; }
+        label { display: block; margin-top: 18px; font-weight: bold; }
+        input[type="file"], select {
+            display: block;
+            width: 100%;
+            max-width: 520px;
+            margin-top: 8px;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: white;
+        }
+        button, .button {
+            display: inline-block;
+            margin-top: 22px;
+            padding: 12px 20px;
+            color: white;
+            background: #2563eb;
+            border: 0;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 15px;
+            text-decoration: none;
+        }
+        .button:hover, button:hover { background: #1d4ed8; }
+        .error {
+            padding: 14px;
+            margin-bottom: 18px;
+            color: #991b1b;
+            background: #fee2e2;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+        .success {
+            padding: 14px;
+            margin-bottom: 18px;
+            color: #166534;
+            background: #dcfce7;
+            border-radius: 8px;
+        }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+            gap: 14px;
+        }
+        .metric { padding: 17px; background: #eff6ff; border-radius: 9px; }
+        .metric span { display: block; color: #475569; font-size: 14px; }
+        .metric strong { display: block; margin-top: 8px; font-size: 24px; }
+        .note { color: #64748b; font-size: 14px; line-height: 1.6; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        th, td { padding: 11px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #eff6ff; }
+        footer { padding: 25px; color: #64748b; text-align: center; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Data Repair Strategies</h1>
+    <p>Repair dataset defects and download the processed result.</p>
+</header>
+
+<main>
+    <a class="back" href="{% url 'analyzer:home' %}">← Back to Home</a>
+
+    <section class="card">
+        <h2>Repair your dataset</h2>
+        <p class="note">
+            Upload the original or a damaged dataset. Select one repair strategy.
+            The uploaded file will not be overwritten.
+        </p>
+
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <label for="dataset">CSV or Excel dataset</label>
+            <input
+                id="dataset"
+                type="file"
+                name="dataset"
+                accept=".csv,.xlsx,.xls"
+                required
+            >
+
+            <label for="strategy">Repair strategy</label>
+            <select id="strategy" name="strategy" required>
+                {% for key, label in strategies.items %}
+                    <option value="{{ key }}"
+                        {% if strategy == key %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit">Repair Dataset</button>
+        </form>
+    </section>
+
+    {% if repaired %}
+        <section class="card">
+            <div class="success">
+                Repair completed. Download the repaired CSV below.
+            </div>
+
+            <h2>Repair report</h2>
+            <p><strong>Uploaded file:</strong> {{ filename }}</p>
+            <p><strong>Selected strategy:</strong> {{ strategy_label }}</p>
+
+            <div class="metrics">
+                <div class="metric">
+                    <span>Original rows</span>
+                    <strong>{{ report.original_rows }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Final rows</span>
+                    <strong>{{ report.final_rows }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Missing values before</span>
+                    <strong>{{ report.original_missing }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Missing values after</span>
+                    <strong>{{ report.final_missing }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Outlier values capped</span>
+                    <strong>{{ report.outlier_values_capped }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Duplicate rows removed</span>
+                    <strong>{{ report.duplicates_removed }}</strong>
+                </div>
+            </div>
+
+            <p class="note">
+                Mean and median imputation apply to numeric columns;
+                nonnumeric columns use their most frequent value.
+                All-missing columns cannot be imputed automatically without
+                an available value.
+            </p>
+
+            <a class="button" href="{{ download_url }}">
+                Download Repaired CSV
+            </a>
+        </section>
+
+        <section class="card">
+            <h2>Repaired dataset preview</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            {% for column in preview_columns %}
+                                <th>{{ column }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in preview_rows %}
+                            <tr>
+                                {% for value in row %}
+                                    <td>{{ value }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+</main>
+
+<footer>Self-Evolving Data Repair Intelligence</footer>
+</body>
+</html>
