@@ -20,7 +20,7 @@ print("\nStarting repeated evaluation with 3 repetitions...")
 result = evaluate_repair_strategies_repeated(
     dataframe=df,
     target_column=TARGET_COLUMN,
-    repeats=3,
+    repeats=20,
 )
 
 print("\n========== EVALUATION RESULTS ==========")

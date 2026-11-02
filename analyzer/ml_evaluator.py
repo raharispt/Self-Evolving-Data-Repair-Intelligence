@@ -150,29 +150,28 @@ def _score_model(y_true, predictions, task):
     }
 
 
+
 def _fit_model(
     X_train,
     y_train,
     task,
     resource_efficient=False,
 ):
-    """Fit preprocessing and a Random Forest model.
-
-    Resource-efficient mode is intended for repeated evaluation
-    on hosting services with limited CPU and memory.
-    """
+    """Fit preprocessing and a Random Forest model."""
 
     preprocessing = _build_model_pipeline(X_train)
 
     if resource_efficient:
-        n_estimators = 40
-        max_depth = 10
-        min_samples_leaf = 2
+        n_estimators = 12
+        max_depth = 8
+        min_samples_leaf = 3
+        max_features = "sqrt"
         n_jobs = 1
     else:
         n_estimators = 150
         max_depth = None
         min_samples_leaf = 1
+        max_features = "sqrt"
         n_jobs = 1
 
     if task == "classification":
@@ -180,6 +179,7 @@ def _fit_model(
             n_estimators=n_estimators,
             max_depth=max_depth,
             min_samples_leaf=min_samples_leaf,
+            max_features=max_features,
             random_state=RANDOM_STATE,
             class_weight="balanced",
             n_jobs=n_jobs,
@@ -189,6 +189,7 @@ def _fit_model(
             n_estimators=n_estimators,
             max_depth=max_depth,
             min_samples_leaf=min_samples_leaf,
+            max_features=max_features,
             random_state=RANDOM_STATE,
             n_jobs=n_jobs,
         )

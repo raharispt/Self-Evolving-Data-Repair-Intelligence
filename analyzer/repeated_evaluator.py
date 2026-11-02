@@ -16,6 +16,7 @@ from .ml_evaluator import (
     _detect_task,
     _prepare_feature_splits,
     _remove_unusable_columns,
+    _remove_duplicate_training_rows,
     _fit_model,
 )
 from .repair_engine import REPAIR_STRATEGIES
@@ -32,7 +33,7 @@ def evaluate_repair_strategies_repeated(
     target_column,
     repeats=DEFAULT_REPEATS,
 ):
-    """Evaluate repair strategies across multiple train/test splits."""
+    """Evaluate repair strategies across randomized train/test splits."""
 
     if not isinstance(dataframe, pd.DataFrame):
         raise TypeError("Input must be a pandas DataFrame.")
@@ -76,8 +77,8 @@ def evaluate_repair_strategies_repeated(
     identifier_columns = [
         column for column in X.columns
         if (
-            column.strip().lower() in identifier_names
-            or column.strip().lower().endswith("_id")
+            str(column).strip().lower() in identifier_names
+            or str(column).strip().lower().endswith("_id")
         )
     ]
 
@@ -177,10 +178,21 @@ def evaluate_repair_strategies_repeated(
 
                 y_train_repaired = y_train.loc[
                     X_train_repaired.index
-                ]
+                ].copy()
+
                 y_test_repaired = y_test.loc[
                     X_test_repaired.index
-                ]
+                ].copy()
+
+                # Remove duplicate training rows only.
+                # Never remove rows from the held-out test set.
+                if strategy_key in {"duplicates", "combined"}:
+                    X_train_repaired, y_train_repaired = (
+                        _remove_duplicate_training_rows(
+                            X_train_repaired,
+                            y_train_repaired,
+                        )
+                    )
 
                 if len(X_train_repaired) < 2:
                     raise ValueError(
@@ -327,29 +339,18 @@ def evaluate_repair_strategies_repeated(
             scores = scores[np.isfinite(scores)]
 
             if len(scores):
-                result[f"{metric.replace('_score', '')}_mean"] = round(
-                    float(np.mean(scores)), 4
-                )
-                result[f"{metric.replace('_score', '')}_std"] = round(
-                    float(np.std(scores, ddof=0)), 4
-                )
+                mean_value = float(np.mean(scores))
+                std_value = float(np.std(scores, ddof=0))
 
-        result["f1_mean"] = (
-            round(float(np.mean(values["f1_score"])), 4)
-            if values["f1_score"] else None
-        )
-        result["f1_std"] = (
-            round(float(np.std(values["f1_score"], ddof=0)), 4)
-            if values["f1_score"] else None
-        )
-        result["r2_mean"] = (
-            round(float(np.mean(values["r2_score"])), 4)
-            if values["r2_score"] else None
-        )
-        result["r2_std"] = (
-            round(float(np.std(values["r2_score"], ddof=0)), 4)
-            if values["r2_score"] else None
-        )
+                if metric == "f1_score":
+                    result["f1_mean"] = round(mean_value, 4)
+                    result["f1_std"] = round(std_value, 4)
+                elif metric == "r2_score":
+                    result["r2_mean"] = round(mean_value, 4)
+                    result["r2_std"] = round(std_value, 4)
+                else:
+                    result[f"{metric}_mean"] = round(mean_value, 4)
+                    result[f"{metric}_std"] = round(std_value, 4)
 
         summary.append(result)
 
@@ -427,6 +428,7 @@ def evaluate_repair_strategies_repeated(
             item for item in successful_summaries
             if item["f1_mean"] is not None
         ]
+
         best_result = (
             max(eligible, key=lambda item: item["f1_mean"])
             if eligible else None
@@ -447,6 +449,7 @@ def evaluate_repair_strategies_repeated(
                 item for item in successful_summaries
                 if item["mae_mean"] is not None
             ]
+
             best_result = (
                 min(eligible, key=lambda item: item["mae_mean"])
                 if eligible else None
