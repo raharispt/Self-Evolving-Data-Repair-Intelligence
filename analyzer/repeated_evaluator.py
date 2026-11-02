@@ -1,4 +1,6 @@
 
+import gc
+
 import numpy as np
 import pandas as pd
 
@@ -22,8 +24,6 @@ from .repair_engine import REPAIR_STRATEGIES
 DEFAULT_REPEATS = 5
 TEST_SIZE = 0.20
 BASE_RANDOM_STATE = 42
-
-# Small differences within this tolerance are treated as unchanged.
 IMPROVEMENT_TOLERANCE = 0.0001
 
 
@@ -32,14 +32,7 @@ def evaluate_repair_strategies_repeated(
     target_column,
     repeats=DEFAULT_REPEATS,
 ):
-    """
-    Evaluate repair strategies over multiple train/test splits.
-
-    Returns individual-run results, summary statistics, and repair
-    improvement relative to the Original Dataset baseline.
-
-    Repair parameters are learned from each training split only.
-    """
+    """Evaluate repair strategies across multiple train/test splits."""
 
     if not isinstance(dataframe, pd.DataFrame):
         raise TypeError("Input must be a pandas DataFrame.")
@@ -51,51 +44,37 @@ def evaluate_repair_strategies_repeated(
         raise ValueError("Select a valid target column.")
 
     if not isinstance(repeats, int) or isinstance(repeats, bool):
-        raise ValueError(
-            "The number of repetitions must be an integer between 2 and 30."
-        )
+        raise ValueError("Repetitions must be an integer between 2 and 30.")
 
-    if repeats < 2 or repeats > 30:
-        raise ValueError(
-            "The number of repetitions must be an integer between 2 and 30."
-        )
+    if not 2 <= repeats <= 30:
+        raise ValueError("Repetitions must be between 2 and 30.")
 
     working = dataframe.dropna(subset=[target_column]).copy()
 
     if len(working) < 10:
         raise ValueError(
-            "At least 10 rows with a known target are required. "
-            "A larger dataset is strongly recommended."
+            "At least 10 rows with a known target are required."
         )
+
     small_dataset_warning = None
 
     if len(working) < 100:
         small_dataset_warning = (
             f"Only {len(working)} rows have a known target value. "
-            "Scores may be unstable. Test with a larger dataset "
-            "before drawing conclusions about model performance."
+            "Scores may be unstable."
         )
 
     y = working[target_column]
-
-    # Use the same identifier exclusion rule as the single evaluation.
     X = working.drop(columns=[target_column]).copy()
 
     identifier_names = {
-        "id",
-        "customer_id",
-        "customerid",
-        "client_id",
-        "clientid",
-        "user_id",
-        "userid",
-        "record_id",
-        "recordid",
+        "id", "customer_id", "customerid",
+        "client_id", "clientid", "user_id",
+        "userid", "record_id", "recordid",
     }
 
     identifier_columns = [
-        column
-        for column in X.columns
+        column for column in X.columns
         if (
             column.strip().lower() in identifier_names
             or column.strip().lower().endswith("_id")
@@ -148,7 +127,6 @@ def evaluate_repair_strategies_repeated(
         for key, label in strategies
     }
 
-    # Evaluate every strategy using the same split for each repetition.
     for repeat_number in range(repeats):
         split_seed = BASE_RANDOM_STATE + repeat_number
 
@@ -162,11 +140,11 @@ def evaluate_repair_strategies_repeated(
             )
         except ValueError as exc:
             raise ValueError(
-                "Unable to create the requested train/test splits: "
-                f"{exc}"
+                f"Unable to create train/test split: {exc}"
             ) from exc
 
         for strategy_key, strategy_label in strategies:
+
             record = {
                 "repeat": repeat_number + 1,
                 "strategy": strategy_key,
@@ -180,6 +158,13 @@ def evaluate_repair_strategies_repeated(
                 "mae": None,
                 "error": "",
             }
+
+            model = None
+            predictions = None
+            X_train_repaired = None
+            X_test_repaired = None
+            y_train_repaired = None
+            y_test_repaired = None
 
             try:
                 X_train_repaired, X_test_repaired = (
@@ -224,45 +209,10 @@ def evaluate_repair_strategies_repeated(
                     X_train_repaired,
                     y_train_repaired,
                     task,
+                    resource_efficient=True,
                 )
 
                 predictions = model.predict(X_test_repaired)
-                # TEMPORARY DEBUG: inspect the original dataset predictions.
-                if strategy_key == "original":
-                    print("\n========== ML EVALUATION DEBUG ==========")
-                    print(f"Repetition: {repeat_number + 1}")
-                    print(f"Training rows: {len(X_train_repaired)}")
-                    print(f"Testing rows: {len(X_test_repaired)}")
-                    print(f"Feature columns: {X_train_repaired.columns.tolist()}")
-
-                    print(
-                        "Training target distribution:",
-                        y_train_repaired.value_counts().to_dict()
-                    )
-
-                    print(
-                        "Actual test labels:",
-                        y_test_repaired.tolist()
-                    )
-
-                    print(
-                        "Predicted labels:",
-                        predictions.tolist()
-                    )
-
-                    print(
-                        "Correct predictions:",
-                        int(
-                            np.sum(
-                                np.asarray(y_test_repaired) ==
-                                np.asarray(predictions)
-                            )
-                        ),
-                        "out of",
-                        len(y_test_repaired)
-                    )
-
-                    print("=========================================")
 
                 if task == "classification":
                     accuracy = float(
@@ -306,7 +256,9 @@ def evaluate_repair_strategies_repeated(
 
                     record.update({
                         "r2_score": (
-                            round(r2, 4) if np.isfinite(r2) else None
+                            round(r2, 4)
+                            if np.isfinite(r2)
+                            else None
                         ),
                         "mae": round(mae, 4),
                     })
@@ -329,9 +281,20 @@ def evaluate_repair_strategies_repeated(
                 grouped_scores[strategy_key]["failed_runs"] += 1
                 grouped_scores[strategy_key]["errors"].append(str(exc))
 
+            finally:
+                del model
+                del predictions
+                del X_train_repaired
+                del X_test_repaired
+                del y_train_repaired
+                del y_test_repaired
+                gc.collect()
+
             all_runs.append(record)
 
-    # Calculate average and standard deviation for each strategy.
+        del X_train, X_test, y_train, y_test
+        gc.collect()
+
     summary = []
 
     for strategy_key, strategy_label in strategies:
@@ -351,8 +314,6 @@ def evaluate_repair_strategies_repeated(
             "mae_mean": None,
             "mae_std": None,
             "errors": values["errors"][:3],
-
-            # Repair improvement fields, populated below.
             "comparison_metric": None,
             "baseline_value": None,
             "improvement_value": None,
@@ -366,17 +327,13 @@ def evaluate_repair_strategies_repeated(
             scores = scores[np.isfinite(scores)]
 
             if len(scores):
-                mean_value = float(np.mean(scores))
-                std_value = float(np.std(scores, ddof=0))
-
                 result[f"{metric.replace('_score', '')}_mean"] = round(
-                    mean_value, 4
+                    float(np.mean(scores)), 4
                 )
                 result[f"{metric.replace('_score', '')}_std"] = round(
-                    std_value, 4
+                    float(np.std(scores, ddof=0)), 4
                 )
 
-        # Explicit aliases used by the results template.
         result["f1_mean"] = (
             round(float(np.mean(values["f1_score"])), 4)
             if values["f1_score"] else None
@@ -396,14 +353,8 @@ def evaluate_repair_strategies_repeated(
 
         summary.append(result)
 
-    # ------------------------------------------------------------
-    # REPAIR IMPROVEMENT ANALYSIS
-    # ------------------------------------------------------------
     baseline = next(
-        (
-            item for item in summary
-            if item["strategy"] == "original"
-        ),
+        (item for item in summary if item["strategy"] == "original"),
         None,
     )
 
@@ -416,16 +367,13 @@ def evaluate_repair_strategies_repeated(
         metric_key = "r2_mean"
         higher_is_better = True
     else:
-        # MAE is used when a usable baseline R² score is unavailable.
         comparison_metric = "Mean Absolute Error"
         metric_key = "mae_mean"
         higher_is_better = False
         primary_metric = "Mean Absolute Error (lower is better)"
 
     baseline_value = (
-        baseline.get(metric_key)
-        if baseline is not None
-        else None
+        baseline.get(metric_key) if baseline is not None else None
     )
 
     for item in summary:
@@ -441,7 +389,6 @@ def evaluate_repair_strategies_repeated(
                 item["improvement_status"] = "Baseline"
             else:
                 item["improvement_status"] = "Baseline unavailable"
-
             continue
 
         if (
@@ -452,11 +399,11 @@ def evaluate_repair_strategies_repeated(
             item["improvement_status"] = "Not comparable"
             continue
 
-        # Positive values always mean improvement.
-        if higher_is_better:
-            difference = strategy_value - baseline_value
-        else:
-            difference = baseline_value - strategy_value
+        difference = (
+            strategy_value - baseline_value
+            if higher_is_better
+            else baseline_value - strategy_value
+        )
 
         difference = round(float(difference), 4)
 
@@ -470,7 +417,6 @@ def evaluate_repair_strategies_repeated(
         else:
             item["improvement_status"] = "Unchanged"
 
-    # Find the strategy with the best average primary metric.
     successful_summaries = [
         item for item in summary
         if item["successful_runs"] > 0
@@ -481,12 +427,10 @@ def evaluate_repair_strategies_repeated(
             item for item in successful_summaries
             if item["f1_mean"] is not None
         ]
-
         best_result = (
             max(eligible, key=lambda item: item["f1_mean"])
             if eligible else None
         )
-
     else:
         eligible = [
             item for item in successful_summaries
@@ -503,17 +447,17 @@ def evaluate_repair_strategies_repeated(
                 item for item in successful_summaries
                 if item["mae_mean"] is not None
             ]
-
             best_result = (
                 min(eligible, key=lambda item: item["mae_mean"])
                 if eligible else None
             )
 
-    # Identify the best strategy that actually improves on baseline.
     improved_strategies = [
         item for item in summary
-        if item["strategy"] != "original"
-        and item["improvement_status"] == "Improved"
+        if (
+            item["strategy"] != "original"
+            and item["improvement_status"] == "Improved"
+        )
     ]
 
     best_improvement_result = (
@@ -558,4 +502,5 @@ def evaluate_repair_strategies_repeated(
         ),
         "best_result": best_result,
         "best_improvement_result": best_improvement_result,
+        "excluded_identifier_columns": identifier_columns,
     }

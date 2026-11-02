@@ -1,6 +1,7 @@
 
 import numpy as np
 import pandas as pd
+import gc
 
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
@@ -149,21 +150,47 @@ def _score_model(y_true, predictions, task):
     }
 
 
-def _fit_model(X_train, y_train, task):
-    """Fit preprocessing and the model using training data only."""
+def _fit_model(
+    X_train,
+    y_train,
+    task,
+    resource_efficient=False,
+):
+    """Fit preprocessing and a Random Forest model.
+
+    Resource-efficient mode is intended for repeated evaluation
+    on hosting services with limited CPU and memory.
+    """
 
     preprocessing = _build_model_pipeline(X_train)
 
+    if resource_efficient:
+        n_estimators = 40
+        max_depth = 10
+        min_samples_leaf = 2
+        n_jobs = 1
+    else:
+        n_estimators = 150
+        max_depth = None
+        min_samples_leaf = 1
+        n_jobs = 1
+
     if task == "classification":
         model = RandomForestClassifier(
-            n_estimators=150,
+            n_estimators=n_estimators,
+            max_depth=max_depth,
+            min_samples_leaf=min_samples_leaf,
             random_state=RANDOM_STATE,
             class_weight="balanced",
+            n_jobs=n_jobs,
         )
     else:
         model = RandomForestRegressor(
-            n_estimators=150,
+            n_estimators=n_estimators,
+            max_depth=max_depth,
+            min_samples_leaf=min_samples_leaf,
             random_state=RANDOM_STATE,
+            n_jobs=n_jobs,
         )
 
     pipeline = Pipeline([
@@ -174,7 +201,6 @@ def _fit_model(X_train, y_train, task):
     pipeline.fit(X_train, y_train)
 
     return pipeline
-
 
 def _learn_repair_parameters(X_train, strategy):
     """Learn repair values and outlier limits from training data only."""
