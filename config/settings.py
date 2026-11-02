@@ -1,28 +1,44 @@
 
 import os
 from pathlib import Path
+
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Security
-SECRET_KEY = os.environ.get(
-    "SECRET_KEY",
-    "django-insecure-local-development-only"
-)
+# --------------------------------------------------
+# ENVIRONMENT
+# --------------------------------------------------
 
-DEBUG = os.environ.get("DEBUG", "True").lower() == "true"
+RENDER_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+IS_RENDER = bool(RENDER_HOSTNAME)
 
-# Allowed hosts
+# --------------------------------------------------
+# SECURITY
+# --------------------------------------------------
+
+SECRET_KEY = os.environ.get("SECRET_KEY")
+
+if not SECRET_KEY:
+    if IS_RENDER:
+        raise ImproperlyConfigured(
+            "SECRET_KEY must be configured in Render Environment Variables."
+        )
+    SECRET_KEY = "django-insecure-local-development-only"
+
+DEBUG = os.environ.get(
+    "DEBUG",
+    "False" if IS_RENDER else "True"
+).lower() == "true"
+
 ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
 ]
 
-render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
-
-if render_hostname:
-    ALLOWED_HOSTS.append(render_hostname)
+if RENDER_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_HOSTNAME)
 
 extra_hosts = os.environ.get("ALLOWED_HOSTS", "")
 
@@ -33,14 +49,20 @@ if extra_hosts:
         if host.strip()
     )
 
-# CSRF trusted origins
+# --------------------------------------------------
+# CSRF TRUSTED ORIGINS
+# --------------------------------------------------
+
 CSRF_TRUSTED_ORIGINS = []
 
 for host in ALLOWED_HOSTS:
     if host not in ["127.0.0.1", "localhost"]:
         CSRF_TRUSTED_ORIGINS.append(f"https://{host}")
 
-# Applications
+# --------------------------------------------------
+# APPLICATIONS
+# --------------------------------------------------
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -51,7 +73,10 @@ INSTALLED_APPS = [
     "analyzer",
 ]
 
-# Middleware
+# --------------------------------------------------
+# MIDDLEWARE
+# --------------------------------------------------
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -65,7 +90,10 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "config.urls"
 
-# Templates
+# --------------------------------------------------
+# TEMPLATES
+# --------------------------------------------------
+
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -83,7 +111,12 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# Database
+# --------------------------------------------------
+# DATABASE CONFIGURATION
+# PostgreSQL on Render
+# SQLite on local computer
+# --------------------------------------------------
+
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
 if DATABASE_URL:
@@ -94,6 +127,13 @@ if DATABASE_URL:
             ssl_require=not DEBUG,
         )
     }
+
+elif IS_RENDER:
+    raise ImproperlyConfigured(
+        "DATABASE_URL is missing. Configure the PostgreSQL "
+        "Internal Database URL in Render Environment Variables."
+    )
+
 else:
     DATABASES = {
         "default": {
@@ -105,7 +145,10 @@ else:
         }
     }
 
-# Password validation
+# --------------------------------------------------
+# PASSWORD VALIDATION
+# --------------------------------------------------
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
@@ -121,14 +164,24 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-# Internationalization
+# --------------------------------------------------
+# INTERNATIONALIZATION
+# --------------------------------------------------
+
 LANGUAGE_CODE = "en-us"
+
 TIME_ZONE = "Asia/Kolkata"
+
 USE_I18N = True
+
 USE_TZ = True
 
-# Static files
+# --------------------------------------------------
+# STATIC FILES
+# --------------------------------------------------
+
 STATIC_URL = "/static/"
+
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STORAGES = {
@@ -140,22 +193,46 @@ STORAGES = {
     },
 }
 
-# Media files
+# --------------------------------------------------
+# MEDIA FILES
+# --------------------------------------------------
+
 MEDIA_URL = "/media/"
+
 MEDIA_ROOT = BASE_DIR / "media"
 
-# Upload limits
+# --------------------------------------------------
+# FILE UPLOAD LIMITS
+# --------------------------------------------------
+
 DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
+
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
-# Email
+# --------------------------------------------------
+# EMAIL
+# --------------------------------------------------
+
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# --------------------------------------------------
+# DEFAULT PRIMARY KEY
+# --------------------------------------------------
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Production security
+# --------------------------------------------------
+# PRODUCTION SECURITY
+# --------------------------------------------------
+
 if not DEBUG:
-    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_PROXY_SSL_HEADER = (
+        "HTTP_X_FORWARDED_PROTO",
+        "https",
+    )
+
     SESSION_COOKIE_SECURE = True
+
     CSRF_COOKIE_SECURE = True
+
     SECURE_SSL_REDIRECT = True
